@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101a2b">
   <title>BCSO | FTO Training Operations Center</title>
-  <link rel="stylesheet" href="/BCSO-Training-Schedule/styles.css?v=20261115-edit-trainings">
+  <link rel="stylesheet" href="/BCSO-Training-Schedule/styles.css?v=20261201-password-gate">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
     :root{--navy:#101a2b;--navy2:#17243a;--blue:#2f6fed;--ink:#172235;--muted:#758196;--line:#e6eaf0;--bg:#f4f6f9;--white:#fff;--green:#23956b;--red:#c54b4b}
@@ -58,14 +58,46 @@
     #modalActions .button{margin-left:0}
     @media(max-width:700px){.edit-training-card{padding:22px 18px}.edit-training-card .form-grid{grid-template-columns:1fr}.edit-training-card .button-row{justify-content:stretch}.edit-training-card .button-row .button{flex:1}}
     
+    /* Shared-password entry screen for the private Training Operations Center */
+    .center-gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 0,#253957 0,#101a2b 62%);color:var(--ink)}
+    .center-gate-card{width:min(440px,100%);background:#fff;border:1px solid #ffffff2b;border-radius:16px;padding:36px 34px;box-shadow:0 24px 80px #0005;text-align:center}
+    .gate-emblem{width:82px;height:82px;object-fit:contain;margin:0 auto 16px;display:block}
+    .center-gate-card .eyebrow{color:#8090a7}
+    .center-gate-card h1{font-size:25px;line-height:1.2;margin:7px 0 10px}
+    .gate-intro{font-size:12px;line-height:1.7;color:#77859a;margin:0 auto;max-width:340px}
+    .center-gate-form{display:grid;gap:10px;text-align:left;margin-top:25px}
+    .center-gate-form label{font-size:11px}
+    .center-gate-form input{padding:13px 12px}
+    .center-gate-form .form-message{margin:0;min-height:0}
+    .center-gate-form .button{margin-top:3px;padding:13px}
+    .gate-footer{border-top:1px solid var(--line);padding-top:15px;margin-top:23px;color:#97a2b2;font-size:10px;line-height:1.6}
+    .lock-center-button{width:100%;text-align:left;cursor:pointer}
+    .lock-center-button:hover{color:#fff}
+    @media(max-width:560px){.center-gate{padding:16px}.center-gate-card{padding:29px 22px}.gate-emblem{width:72px;height:72px}}
+    
   </style>
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.js"></script>
 </head>
 <body>
+  <div id="centerGateView" class="center-gate">
+    <section class="center-gate-card" aria-labelledby="centerGateTitle">
+      <img src="fto-emblem.webp" alt="FTO — The Field Training Team emblem" class="gate-emblem">
+      <p class="eyebrow">BLAINE COUNTY SHERIFF'S OFFICE</p>
+      <h1 id="centerGateTitle">Training Operations Center</h1>
+      <p class="gate-intro">This scheduling portal is restricted to authorized BCSO personnel. Enter the center access password to continue.</p>
+      <form id="centerGateForm" class="center-gate-form">
+        <label for="centerGatePassword">Center access password</label>
+        <input id="centerGatePassword" type="password" autocomplete="current-password" required placeholder="Enter access password">
+        <p id="centerGateMessage" class="form-message" role="status" aria-live="polite"></p>
+        <button type="submit" class="button primary full" id="centerGateSubmit">Unlock Training Center</button>
+      </form>
+      <div class="gate-footer">Access sessions expire after 8 hours. The public schedule remains available without signing in.</div>
+    </section>
+  </div>
 
-  <div id="appView" class="app-shell">
+  <div id="appView" class="app-shell hidden">
     <aside class="sidebar">
       <div class="side-brand"><img class="brand-emblem" src="fto-emblem.webp" alt="FTO — The Field Training Team emblem"><div><strong>Training Ops</strong><span>Command Portal</span></div></div>
       <nav>
@@ -77,6 +109,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="user-chip"><div class="avatar">BC</div><div><strong>Public Access</strong><span>Division scheduling</span></div></div>
+        <button class="signout lock-center-button" id="lockCenter" type="button">↪ Lock Training Center</button>
       </div>
     </aside>
 
