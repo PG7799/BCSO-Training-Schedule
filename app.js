@@ -19,7 +19,7 @@
     $("centerGateForm").addEventListener("submit", unlockTrainingCenter);
     $("lockCenter").addEventListener("click", lockTrainingCenter);
 
-    const savedToken = sessionStorage.getItem("bcso_training_center_token");
+    const savedToken = localStorage.getItem("bcso_training_center_token");
     if(savedToken){
       const {data,error}=await db.rpc("is_training_center_session",{p_token:savedToken});
       if(!error && data===true){
@@ -27,7 +27,7 @@
         await enterTrainingCenter();
         return;
       }
-      sessionStorage.removeItem("bcso_training_center_token");
+      localStorage.removeItem("bcso_training_center_token");
     }
     showTrainingCenterGate();
   }
@@ -72,7 +72,7 @@
         return;
       }
       trainingGateToken=data;
-      sessionStorage.setItem("bcso_training_center_token",data);
+      localStorage.setItem("bcso_training_center_token",data);
       $("centerGatePassword").value="";
       await enterTrainingCenter();
     }catch(error){
@@ -91,7 +91,7 @@
   async function lockTrainingCenter(){
     const token=trainingGateToken;
     trainingGateToken=null;
-    sessionStorage.removeItem("bcso_training_center_token");
+    localStorage.removeItem("bcso_training_center_token");
     try{if(token)await db.rpc("end_training_center_session",{p_token:token});}catch(error){}
     await db.auth.signOut();
     setCommandState(false);
