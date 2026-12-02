@@ -7,3 +7,10 @@
 .link-arrow{font-size:15px;line-height:1}
 @media(max-width:700px){.top-actions{width:100%;justify-content:space-between;gap:10px}.operations-link{font-size:10px;padding:9px 11px}.live{font-size:9px}}
 @media(max-width:390px){.top-actions{align-items:flex-start;flex-direction:column}.operations-link{width:100%;justify-content:center}.live{padding-left:2px}}
+
+/* Direct link from the public schedule to the TEU statistics tracker */
+.teu-link{display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid #586b87;border-radius:8px;background:#1b2a42;color:#dce7f7;text-decoration:none;font:700 11px 'DM Sans',sans-serif;white-space:nowrap;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.teu-link:hover{background:#263a58;border-color:#8ba6cc;transform:translateY(-1px)}
+.teu-link:focus-visible{outline:3px solid #9fbbff;outline-offset:3px}
+@media(max-width:700px){.teu-link{font-size:10px;padding:9px 11px}}
+@media(max-width:390px){.teu-link{width:100%;justify-content:center}}
