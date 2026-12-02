@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="public.css">
+<link rel="stylesheet" href="public.css?v=20261201-operations-link">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script defer src="public.js"></script>
@@ -20,7 +20,12 @@
     <img src="../fto-emblem.webp" alt="BCSO FTO emblem">
     <div><div class="eyebrow">BLAINE COUNTY SHERIFF'S OFFICE</div><strong>Training Operations</strong><span>Public Schedule</span></div>
   </div>
-  <div class="live"><i></i><span id="connection">Connecting to live schedule</span></div>
+  <div class="top-actions">
+    <a class="operations-link" href="../" aria-label="Open the Training Operations Center to add or manage trainings">
+      <span>Open Training Operations Center</span><span class="link-arrow" aria-hidden="true">↗</span>
+    </a>
+    <div class="live"><i></i><span id="connection">Connecting to live schedule</span></div>
+  </div>
 </header>
 <main>
   <section class="intro">
