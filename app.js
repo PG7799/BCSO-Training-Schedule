@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const config = window.BCSO_CONFIG || {};
-  let db, divisions = [], trainings = [], overlapRequests = [], calendar, activeFilter = "", isTrainingCommand = false, editingTrainingId = null;
+  let db, divisions = [], trainings = [], overlapRequests = [], calendar, activeFilter = "", isTrainingCommand = false, editingTrainingId = null, trainingGateToken = null;
   const colors = ["#477ce6","#23956b","#8a63c7","#d28b35","#c65d75","#268eaa","#75839a"];
   const colorFor = (id) => colors[Math.max(0, divisions.findIndex(d => d.id === id)) % colors.length];
   const esc = (s="") => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -11,10 +11,27 @@
 
   async function init() {
     if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY || config.SUPABASE_URL.includes("YOUR-PROJECT")) {
-      alert("Setup required: copy config.js.example to config.js and add your Supabase Project URL and Publishable key.");
+      msg("centerGateMessage","Setup required: configure the Supabase URL and publishable key.");
       return;
     }
     db = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    bindCenterControls();
+    $("centerGateForm").addEventListener("submit", unlockTrainingCenter);
+    $("lockCenter").addEventListener("click", lockTrainingCenter);
+
+    const savedToken = sessionStorage.getItem("bcso_training_center_token");
+    if(savedToken){
+      const {data,error}=await db.rpc("is_training_center_session",{p_token:savedToken});
+      if(!error && data===true){
+        trainingGateToken=savedToken;
+        await enterTrainingCenter();
+        return;
+      }
+      sessionStorage.removeItem("bcso_training_center_token");
+    }
+    showTrainingCenterGate();
+  }
+  function bindCenterControls(){
     $("quickSchedule").addEventListener("click", () => navigate("schedule"));
     $("cancelEdit").addEventListener("click", clearTrainingForm);
     $("trainingForm").addEventListener("submit", saveTraining);
@@ -34,9 +51,53 @@
     $("editTrainingModal").addEventListener("click", e => { if(e.target === $("editTrainingModal")) closeEditTraining(); });
     document.querySelectorAll(".nav-item").forEach(b => b.addEventListener("click",()=>navigate(b.dataset.page)));
     document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.goto)));
+  }
+  function showTrainingCenterGate(){
+    $("centerGateView").classList.remove("hidden");
+    $("appView").classList.add("hidden");
+    $("centerGatePassword").value="";
+    $("centerGatePassword").focus();
+  }
+  async function unlockTrainingCenter(e){
+    e.preventDefault();
+    const password=$("centerGatePassword").value;
+    const button=$("centerGateSubmit");
+    if(!password)return;
+    button.disabled=true;button.textContent="Verifying...";
+    msg("centerGateMessage","Checking access...");
+    try{
+      const {data,error}=await db.rpc("verify_training_center_password",{p_password:password});
+      if(error||typeof data!=="string"||data.length!==64){
+        msg("centerGateMessage",error?.message||"Unable to establish a secure session. Please try again.");
+        return;
+      }
+      trainingGateToken=data;
+      sessionStorage.setItem("bcso_training_center_token",data);
+      $("centerGatePassword").value="";
+      await enterTrainingCenter();
+    }catch(error){
+      msg("centerGateMessage",error?.message||"Unable to verify access.");
+    }finally{
+      button.disabled=false;button.textContent="Unlock Training Center";
+    }
+  }
+  async function enterTrainingCenter(){
+    $("centerGateView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
     await checkCommandSession();
     await refreshData();
     navigate("dashboard");
+  }
+  async function lockTrainingCenter(){
+    const token=trainingGateToken;
+    trainingGateToken=null;
+    sessionStorage.removeItem("bcso_training_center_token");
+    try{if(token)await db.rpc("end_training_center_session",{p_token:token});}catch(error){}
+    await db.auth.signOut();
+    setCommandState(false);
+    closeModal();
+    closeEditTraining();
+    showTrainingCenterGate();
   }
   async function refreshData() {
     const [d,t]=await Promise.all([
@@ -394,7 +455,7 @@
         training_location:payload.location,
         training_capacity:payload.capacity
       };
-      const result=await db.rpc("create_training_with_cancel_code",args);
+      const result=await db.rpc("create_training_with_cancel_code",{...args,training_gate_token:trainingGateToken});
       if(result.error){
         const message=String(result.error.message||"");
         const conflict=message.toLowerCase().includes("training_conflict")||message.toLowerCase().includes("overlap");
@@ -409,6 +470,7 @@
           p_training_ends_at:payload.ends_at,
           p_training_location:payload.location,
           p_training_capacity:payload.capacity,
+          p_training_gate_token:trainingGateToken,
           p_requester_name:payload.requester_name
         });
         if(requestResult.error){
