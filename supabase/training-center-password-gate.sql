@@ -23,7 +23,7 @@ alter table public.training_center_gate_sessions enable row level security;
 revoke all on table public.training_center_gate_config from public, anon, authenticated;
 revoke all on table public.training_center_gate_sessions from public, anon, authenticated;
 
--- Verify the shared password and issue a random 8-hour bearer session token.
+-- Verify the shared password and issue a random 24-hour bearer session token.
 -- Only a one-way SHA-256 hash of that token is stored in the database.
 create or replace function public.verify_training_center_password(p_password text)
 returns text
@@ -58,7 +58,7 @@ begin
   insert into public.training_center_gate_sessions(token_hash, expires_at)
   values (
     encode(extensions.digest(issued_token, 'sha256'), 'hex'),
-    now() + interval '8 hours'
+    now() + interval '24 hours'
   );
 
   return issued_token;
