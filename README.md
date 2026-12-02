@@ -112,3 +112,22 @@ The primary Training Operations Center includes an **Edit this training** action
 To enable editing on an existing Supabase database, run `supabase/training-edit-migration.sql` in the Supabase SQL Editor **after** `supabase/public-cancellation-migration.sql` and `supabase/training-command-overrides.sql`. The database validates the authorization code, keeps completed/cancelled sessions read-only, validates all edited fields, and applies the existing overlap trigger when the date or time changes. A previously approved overlap keeps its existing approved time for ordinary code-based detail edits; changing that time requires Training Command access.
 
 The public-facing read-only schedule remains read-only. Edits are made from the primary Training Operations Center.
+
+
+## Password-protect the Training Operations Center
+
+The main scheduling center now opens behind a shared password gate. The public read-only page under `/public/` remains open and unchanged; its **Open Training Operations Center** link takes personnel to the password screen. Successful sign-in creates a server-validated 8-hour session. The portal also includes a **Lock Training Center** control.
+
+To enable the gate on an existing Supabase project, run `supabase/training-center-password-gate.sql` in SQL Editor after the base schema, cancellation migration, Command override migration, and overlap approval queue migration. The gate migration disables the old unauthenticated scheduling RPC signatures and replaces them with versions that require a valid gate session for new trainings and overlap requests.
+
+After the migration succeeds, configure the shared password by running a separate SQL statement in the Supabase SQL Editor. Replace the placeholder with the agreed password; do not commit the real password to this public repository:
+
+```sql
+insert into public.training_center_gate_config (id, password_hash)
+values (true, extensions.crypt('REPLACE_WITH_SHARED_PASSWORD', extensions.gen_salt('bf')))
+on conflict (id) do update
+set password_hash = excluded.password_hash,
+    updated_at = now();
+```
+
+Use a strong, private password for a real deployment. Anyone who knows a shared password can enter the center, so it does not provide individual user identity or audit attribution. The site never stores the plain password in its HTML or JavaScript; Supabase stores only its bcrypt hash. The session token is stored only for the current browser tab and expires after 8 hours.
